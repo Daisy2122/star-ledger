@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Star Ledger</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#FF7FA8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Star Ledger">
+<style>
+:root{--bg:#FFF6F9;--pink:#FF7FA8;--pd:#E24E86;--pl:#FFE1EC;--ink:#4A2B3A;--mut:#A07C8D;--line:#F6D3E0;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;padding:16px 20px 8px}
+header svg{width:48px;height:48px}
+header h1{font-size:20px;margin:0;line-height:1.1}header small{color:var(--mut);font-size:13px}
+main{padding:0 20px;max-width:520px;margin:0 auto}
+h3{font-size:15px;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:center}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+input{border:2px solid var(--line);background:#fff;border-radius:14px;padding:11px 14px;min-width:0;width:100%}
+input:focus{outline:3px solid var(--pl);border-color:var(--pink)}
+.amt{display:flex;align-items:center;gap:6px;background:#fff;border-radius:24px;padding:14px 20px;margin-top:8px;border:2px solid var(--line)}
+.amt span{font-size:30px;color:var(--pd)}.amt input{border:0;font-size:38px;font-weight:700;padding:0;outline:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cat{background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px 2px;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cat i{font-style:normal;font-size:22px}.cat.on{background:var(--pl);border-color:var(--pink);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#fff;border:2px solid var(--line);border-radius:99px;padding:7px 14px;font-size:14px}
+.chip.on{background:var(--pink);border-color:var(--pink);color:#fff}.chip.plus{border-style:dashed;color:var(--pd)}
+.chip b{margin-left:8px;color:var(--pd)}.chip.on b{color:#fff}
+.chips input{width:170px;padding:7px 12px;border-radius:99px}
+.link{color:var(--pd);font-size:13px}
+.row{display:flex;gap:8px}.row input:first-child{width:150px;flex:none}
+.save{width:100%;margin-top:22px;background:var(--pink);color:#fff;font-weight:700;font-size:17px;padding:15px;border-radius:99px;box-shadow:0 4px 0 var(--pd)}
+.save:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pd)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:2px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mut);padding:4px}
+nav button i{font-style:normal;font-size:22px}nav button.on{color:var(--pd);font-weight:700}
+.day{color:var(--mut);font-size:13px;margin:18px 0 6px}
+.tx{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:6px}
+.tx i{font-style:normal;font-size:22px;background:var(--pl);border-radius:12px;width:40px;height:40px;display:grid;place-items:center;flex:none}
+.tx div{flex:1;min-width:0}.tx small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx em{font-style:normal;font-weight:700}.tx button{color:var(--mut);font-size:20px;padding:0 4px}
+.seg{display:flex;background:var(--pl);border-radius:99px;padding:3px;margin-top:8px}
+.seg button{flex:1;padding:8px;border-radius:99px;color:var(--mut)}.seg button.on{background:#fff;color:var(--pd);font-weight:700}
+.nav{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px;font-weight:700}
+.nav button{font-size:22px;color:var(--pd);padding:0 12px}
+.total{font-size:34px;font-weight:800;text-align:center;margin:4px 0 14px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;background:#fff;border-radius:20px;padding:12px 10px 4px}
+.bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.bar i{width:100%;background:var(--pink);border-radius:6px 6px 2px 2px;min-height:2px}
+.ax{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;padding:4px 12px}
+.ax.y span{flex:1;text-align:center}
+.br{margin:12px 0}.br div:first-child{display:flex;justify-content:space-between;font-size:14px}
+.br div:last-child{height:9px;background:var(--pl);border-radius:9px;margin-top:5px;overflow:hidden}.br i{display:block;height:100%;border-radius:9px}
+.empty{text-align:center;color:var(--mut);padding:40px 0}.empty svg{width:90px;height:90px}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="sf" viewBox="0 0 100 100"><polygon points="50,10 61.2,34.6 88,37.6 68.1,55.9 73.5,82.4 50,69 26.5,82.4 31.9,55.9 12,37.6 38.8,34.6" fill="#FF8FB5" stroke="#FF8FB5" stroke-width="10" stroke-linejoin="round"/><circle cx="43" cy="47" r="2.6" fill="#4A2B3A"/><circle cx="57" cy="47" r="2.6" fill="#4A2B3A"/><path d="M44 54q6 6 12 0" stroke="#4A2B3A" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="37" cy="53" r="3.2" fill="#FF5C8E" opacity=".45"/><circle cx="63" cy="53" r="3.2" fill="#FF5C8E" opacity=".45"/></symbol></svg>
+<header><svg><use href="#sf"/></svg><div><h1>Star Ledger</h1><small id="hs"></small></div></header>
+<main id="m"></main><div id="toast"></div>
+<nav><button data-tab="add"><i>➕</i>Add</button><button data-tab="hist"><i>🧾</i>History</button><button data-tab="stats"><i>📊</i>Stats</button></nav>
+<script>
+const CATS=[["Dining","🍽️",["Restaurant","Cafe","Takeaway"]],["Supermarket","🛒",["Groceries","Snacks"]],["Shopping","🛍️",["Clothes","Online"]],["Transport","🚌",["Train / Bus","Rideshare"]],["House","🏠",["Rent","Repairs"]],["Entertainment","🎬",["Movies","Subscriptions"]],["Insurance","🛡️",["Health","Car","Home"]],["Energy","⚡",["Electricity","Gas"]],["Fit","💪",["Gym","Sports"]],["Medical","🏥",["Doctor","Pharmacy"]],["Utility","💧",["Internet","Phone","Water"]],["Car","🚗",["Fuel","Rego","Service"]],["Customise","✨",[]]];
+const COL=['#FF7FA8','#6FD3A0','#B79CFF','#FFC36B','#6EC6FF','#FF9E7A','#8FE0D0','#E58BD6','#A6D96A','#FFB3C7','#9AA8FF','#F2A65A','#C9B6FF'];
+const K='starledger.v1',$m=document.getElementById('m');
+let S={};try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+S.tx=S.tx||[];S.subs=S.subs||{};CATS.forEach(c=>{if(!S.subs[c[0]])S.subs[c[0]]=[...c[2]]});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Could not save on this device')}};
+const money=n=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const ci=n=>CATS.findIndex(c=>c[0]==n);
+const st={tab:'add',cat:'Dining',sub:'',adding:false,edit:false,amt:'',note:'',dt:today(),mode:'month',y:new Date().getFullYear(),mo:new Date().getMonth()};
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
+const empty=t=>`<div class="empty"><svg><use href="#sf"/></svg><p>${t}</p></div>`;
+function viewAdd(){const subs=S.subs[st.cat];return`<div class="amt"><span>$</span><input id="amt" inputmode="decimal" placeholder="0.00" value="${esc(st.amt)}"></div>
+<h3>Category</h3><div class="grid">${CATS.map(c=>`<button class="cat ${c[0]==st.cat?'on':''}" data-cat="${c[0]}"><i>${c[1]}</i>${c[0]}</button>`).join('')}</div>
+<h3>${st.cat} sub-categories <button class="link" id="ed">${st.edit?'Done':'Edit'}</button></h3>
+<div class="chips">${subs.map((s,i)=>`<button class="chip ${s==st.sub?'on':''}" data-sub="${i}">${esc(s)}${st.edit?`<b data-del="${i}">×</b>`:''}</button>`).join('')}
+${st.adding?`<input id="ns" placeholder="New sub-category" maxlength="24"><button class="chip on" id="nsok">Add</button>`:`<button class="chip plus" id="plus">+ Add</button>`}</div>
+<h3>Details</h3><div class="row"><input type="date" id="dt" value="${st.dt}"><input id="note" placeholder="Note (optional)" maxlength="60" value="${esc(st.note)}"></div>
+<button class="save" id="save">Save expense</button>`}
+function viewHist(){const t=[...S.tx].sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);if(!t.length)return empty('No expenses yet. Add your first one!');
+let h=`<h3>${t.length} expenses <button class="link" id="csv">Export CSV</button></h3>`,d='';
+t.forEach(x=>{if(x.d!=d){d=x.d;h+=`<div class="day">${new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</div>`}
+h+=`<div class="tx"><i>${CATS[ci(x.c)]?.[1]||'✨'}</i><div>${esc(x.c)}${x.s?' · '+esc(x.s):''}<small>${esc(x.n||'')}</small></div><em>${money(x.a)}</em><button data-rm="${x.id}">×</button></div>`});return h}
+function viewStats(){const M=st.mode=='month',key=M?`${st.y}-${String(st.mo+1).padStart(2,'0')}`:`${st.y}`;
+const t=S.tx.filter(x=>x.d.startsWith(key)),tot=t.reduce((s,x)=>s+x.a,0);
+const n=M?new Date(st.y,st.mo+1,0).getDate():12,arr=Array(n).fill(0);t.forEach(x=>arr[M?+x.d.slice(8)-1:+x.d.slice(5,7)-1]+=x.a);const mx=Math.max(...arr,1);
+const by={};t.forEach(x=>by[x.c]=(by[x.c]||0)+x.a);const list=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+return`<div class="seg"><button data-mode="month" class="${M?'on':''}">Monthly</button><button data-mode="year" class="${M?'':'on'}">Yearly</button></div>
+<div class="nav"><button data-nav="-1">‹</button><span>${M?new Date(st.y,st.mo).toLocaleDateString('en-AU',{month:'long',year:'numeric'}):st.y}</span><button data-nav="1">›</button></div>
+<div class="total">${money(tot)}</div>
+<div class="bars">${arr.map(v=>`<div class="bar"><i style="height:${v/mx*100}%"></i></div>`).join('')}</div>
+<div class="ax ${M?'':'y'}">${M?`<span>1</span><span>${n}</span>`:'JFMAMJJASOND'.split('').map(l=>`<span>${l}</span>`).join('')}</div>
+<h3>By category</h3>${list.length?list.map(([c,v])=>`<div class="br"><div><span>${CATS[ci(c)]?.[1]||''} ${esc(c)}</span><span>${money(v)} · ${Math.round(v/tot*100)}%</span></div><div><i style="width:${v/tot*100}%;background:${COL[ci(c)]||COL[0]}"></i></div></div>`).join(''):empty('Nothing spent in this period.')}`}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==st.tab));
+$m.innerHTML={add:viewAdd,hist:viewHist,stats:viewStats}[st.tab]();
+const k=today().slice(0,7);document.getElementById('hs').textContent='This month '+money(S.tx.filter(x=>x.d.startsWith(k)).reduce((s,x)=>s+x.a,0));
+if(st.adding){const i=document.getElementById('ns');i&&i.focus()}}
+$m.addEventListener('input',e=>{const i=e.target.id;if(i=='amt')st.amt=e.target.value;if(i=='note')st.note=e.target.value;if(i=='dt')st.dt=e.target.value});
+document.addEventListener('click',e=>{const t=e.target,b=t.closest('button');if(!b)return;const D=b.dataset;
+if(t.dataset.del!==undefined){S.subs[st.cat].splice(+t.dataset.del,1);st.sub='';save()}
+else if(D.tab){st.tab=D.tab;st.adding=false}
+else if(D.cat){st.cat=D.cat;st.sub='';st.adding=false;st.edit=false}
+else if(D.sub!==undefined)st.sub=st.sub==S.subs[st.cat][D.sub]?'':S.subs[st.cat][D.sub];
+else if(b.id=='plus')st.adding=true;
+else if(b.id=='ed')st.edit=!st.edit;
+else if(b.id=='nsok'){const v=document.getElementById('ns').value.trim();if(v&&!S.subs[st.cat].includes(v)){S.subs[st.cat].push(v);st.sub=v;save()}st.adding=false}
+else if(b.id=='save'){const a=parseFloat(st.amt);if(!(a>0))return toast('Enter an amount');S.tx.push({id:Date.now(),d:st.dt||today(),c:st.cat,s:st.sub,a:Math.round(a*100)/100,n:st.note.trim()});save();st.amt='';st.note='';toast('Saved')}
+else if(D.rm){if(!confirm('Delete this expense?'))return;S.tx=S.tx.filter(x=>x.id!=D.rm);save()}
+else if(D.mode)st.mode=D.mode;
+else if(D.nav){const d=+D.nav;if(st.mode=='year')st.y+=d;else{st.mo+=d;if(st.mo<0){st.mo=11;st.y--}if(st.mo>11){st.mo=0;st.y++}}}
+else if(b.id=='csv'){const q=s=>'"'+String(s||'').replace(/"/g,'""')+'"',csv='Date,Category,Sub-category,Amount (AUD),Note\n'+S.tx.map(x=>[x.d,q(x.c),q(x.s),x.a,q(x.n)].join(',')).join('\n');
+const f=new File([csv],'expenses.csv',{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='expenses.csv';a.click()}return}
+else return;render()});
+render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
