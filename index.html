@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Star Ledger">
 <style>
-:root{--bg:#FFF6F9;--pink:#FF7FA8;--pd:#E24E86;--pl:#FFE1EC;--ink:#4A2B3A;--mut:#A07C8D;--line:#F6D3E0;--card:#fff;color-scheme:light dark}@media(prefers-color-scheme:dark){:root{--bg:#1E1419;--card:#2B1D25;--ink:#F6E7EE;--mut:#B795A6;--line:#4A3340;--pl:#3D2631;--pd:#FF8FB5}}select{font:inherit;color:inherit;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;width:100%}
+:root{--bg:#FFE6F0;--pink:#FF7FA8;--pd:#E24E86;--pl:#FFD3E5;--ink:#4A2B3A;--mut:#94697C;--line:#F8BFD6;--card:#FFF3F8;color-scheme:light}:root[data-theme="grey"]{--bg:#EDEEF1;--card:#FAFAFB;--pl:#E0E2E7;--line:#D2D5DC;--ink:#33363D;--mut:#7D818C;color-scheme:light}@media(prefers-color-scheme:dark){:root[data-theme="auto"]{--bg:#1E1419;--card:#2B1D25;--ink:#F6E7EE;--mut:#B795A6;--line:#4A3340;--pl:#3D2631;--pd:#FF8FB5;color-scheme:dark}}select{font:inherit;color:inherit;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;width:100%}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;gap:12px;padding:16px 20px 8px}
@@ -67,6 +67,7 @@ nav button i{font-style:normal;font-size:22px}nav button.on{color:var(--pd);font
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
+try{let t=localStorage.getItem('starledger.theme')||'pink';if(t=='dark')t='auto';document.documentElement.dataset.theme=t}catch(e){}
 const SB_URL=window.SB_URL||'',SB_KEY=window.SB_KEY||'',CLOUD=!!SB_URL; // set in config.js
 const CL=SB_URL&&window.supabase?supabase.createClient(SB_URL,SB_KEY):null;
 const BASE=[["Dining","🍽️",["Restaurant","Cafe","Takeaway"]],["Supermarket","🛒",["Groceries","Snacks"]],["Shopping","🛍️",["Clothes","Online"]],["Transport","🚌",["Train / Bus","Rideshare"]],["House","🏠",["Rent","Repairs"]],["Entertainment","🎬",["Movies","Subscriptions"]],["Insurance","🛡️",["Health","Car","Home"]],["Energy","⚡",["Electricity","Gas"]],["Fit","💪",["Gym","Sports"]],["Medical","🏥",["Doctor","Pharmacy"]],["Utility","💧",["Internet","Phone","Water"]],["Car","🚗",["Fuel","Rego","Service"]]];
@@ -100,6 +101,8 @@ else{id=crypto.randomUUID();S.tx.push({id,...r,by:uname(),ts:Date.now()});q.push
 setQ(q);cacheSave();await flush();return 1}
 async function del(id){S.tx=S.tx.filter(x=>x.id!=id);if(!CL){save();return}
 let q=Q();const had=q.some(o=>o.op=='ins'&&o.id==id);q=q.filter(o=>o.id!=id);if(!had)q.push({op:'del',id});setQ(q);cacheSave();await flush()}
+async function setName(n){const r=await CL.auth.updateUser({data:{name:n}});if(r.error)return toast(r.error.message);USER=r.data.user;cacheSave();
+const u=await CL.from('expenses').update({by_name:n}).eq('by_id',USER.id);if(u.error)toast(u.error.message);await flush();toast('Name updated')}
 async function renameCat(o,n){subsOf(o);S.subs[n]=S.subs[o];delete S.subs[o];S.cats.find(c=>c.name==o).name=n;S.tx.forEach(x=>{if(x.c==o)x.c=n});S.rec.forEach(r=>{if(r.c==o)r.c=n});if(st.cat==o)st.cat=n;
 if(CL){const q=Q();q.push({op:'ren',old:o,nw:n});setQ(q)}await cfg()}
 const ymd=D=>`${D.getFullYear()}-${String(D.getMonth()+1).padStart(2,'0')}-${String(D.getDate()).padStart(2,'0')}`;
@@ -164,7 +167,8 @@ ${st.adding?`<input id="ns" placeholder="New sub-category" maxlength="24"><butto
 <h3>Details</h3><div class="row"><input type="date" id="dt" value="${st.dt}"><input id="note" placeholder="Note (optional)" maxlength="60" value="${esc(st.note)}"></div>
 ${st.editId?'':`<h3>Repeat</h3><select id="rp">${[['none','Never'],['weekly','Every week'],['fortnightly','Every 2 weeks'],['monthly','Every month'],['yearly','Every year']].map(o=>`<option value="${o[0]}" ${st.rp==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`}<button class="save" id="save">${st.editId?'Update expense':'Save expense'}</button>`}
 function viewHist(){const T=x=>x.ts||+x.id||0,t=[...S.tx].sort((a,b)=>b.d.localeCompare(a.d)||T(b)-T(a));
-const who=USER?`<div class="day">Signed in as ${esc(uname())} <button class="link" id="so">Sign out</button></div>`:'';if(!t.length)return who+empty('No expenses yet. Add your first one!');
+const th=document.documentElement.dataset.theme||'pink',nm=USER?(st.en?`<div class="vbox"><input id="nn2" value="${esc(uname())}" maxlength="20"><button class="chip on" id="nsave">Save</button><button class="link" id="ncancel">Cancel</button></div>`:`<div class="day">Signed in as ${esc(uname())} <button class="link" id="en">Edit name</button> · <button class="link" id="so">Sign out</button></div>`):'';
+const who=nm+`<div class="seg" style="margin:8px 0">${[['pink','Light pink'],['grey','Light grey'],['auto','Auto']].map(o=>`<button data-th="${o[0]}" class="${th==o[0]?'on':''}">${o[1]}</button>`).join('')}</div>`;if(!t.length)return who+empty('No expenses yet. Add your first one!');
 let h=`${who}<h3>${t.length} expenses <button class="link" id="csv">Export CSV</button></h3><small style="color:var(--mut)">Sorted by expense date. Tap an expense to edit it.</small><div style="height:10px"></div>`;
 let d='';t.forEach(x=>{if(x.d!=d){d=x.d;h+=`<div class="day">${new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</div>`}h+=`<div class="tx" data-ed="${x.id}"><i>${icon(x.c)}</i><div>${esc(x.c)}${x.s?' · '+esc(x.s):''}<small>${x.by?esc(x.by):''}${x.by&&x.n?' · ':''}${esc(x.n||'')}</small></div><em>${money(x.a)}</em><button data-rm="${x.id}">×</button></div>`});return h}
 function pie(list,tot){if(!list.length)return'';const R=60,tx=(m,p)=>`<text x="${.64*R*Math.cos(m)}" y="${.64*R*Math.sin(m)}" style="pointer-events:none" text-anchor="middle" dominant-baseline="central" font-size="8" font-weight="700" fill="#4A2B3A">${p}%</text>`;let a=-Math.PI/2;
@@ -224,6 +228,9 @@ else if(D.rr){if(!confirm('Delete this recurring rule?'))return;S.rec=S.rec.filt
 else if(D.mode)st.mode=D.mode;
 else if(D.nav){const d=+D.nav;if(st.mode=='year')st.y+=d;else{st.mo+=d;if(st.mo<0){st.mo=11;st.y--}if(st.mo>11){st.mo=0;st.y++}}}
 else if(id=='signin'||id=='signup'){return auth(id=='signup')}
+else if(D.th){try{localStorage.setItem('starledger.theme',D.th)}catch(e){}document.documentElement.dataset.theme=D.th}
+else if(id=='en')st.en=true;else if(id=='ncancel')st.en=false;
+else if(id=='nsave'){const v=$('#nn2').value.trim();if(!v)return toast('Enter a name');await setName(v);st.en=false}
 else if(id=='so'){await CL.auth.signOut();USER=null;S.tx=[];S.rec=[];localStorage.removeItem(KC);localStorage.removeItem(KQ)}
 else if(id=='csv'){const q=s=>'"'+String(s||'').replace(/"/g,'""')+'"',csv='Date,Category,Sub-category,Amount (AUD),Added by,Note\n'+S.tx.map(x=>[x.d,q(x.c),q(x.s),x.a,q(x.by),q(x.n)].join(',')).join('\n');
 const f=new File([csv],'expenses.csv',{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='expenses.csv';a.click()}return}
