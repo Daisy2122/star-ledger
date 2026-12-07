@@ -50,7 +50,7 @@ nav button i{font-style:normal;font-size:22px}nav button.on{color:var(--pd);font
 .total{font-size:34px;font-weight:800;text-align:center;margin:4px 0 14px}
 .bars{display:flex;align-items:flex-end;gap:3px;height:120px;background:var(--card);border-radius:20px;padding:12px 10px 4px}
 .bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-#save{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:5}.ibtn{font-size:22px!important;background:var(--pl);border-radius:12px;width:40px;height:40px;flex:none;padding:0!important}.vbox{display:flex;gap:8px;margin-top:8px;align-items:center}.mic{font-size:22px;background:var(--pl);border-radius:99px;width:46px;height:46px;flex:none}.mic.on{background:var(--pink)}.hint{color:var(--mut);font-size:12px;display:block;margin-top:6px}.bl{font-size:9px;color:var(--mut);line-height:1.2;margin-bottom:2px;white-space:nowrap}.stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:2px}.stk i{display:block;width:100%}
+#save{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:5}.ibtn{font-size:22px!important;background:var(--pl);border-radius:12px;width:40px;height:40px;flex:none;padding:0!important}.vp{font-size:13px;color:var(--pd);margin:6px 2px 0}.vp:empty{display:none}.vbox{display:flex;gap:8px;margin-top:8px;align-items:center}.mic{font-size:22px;background:var(--pl);border-radius:99px;width:46px;height:46px;flex:none}.mic.on{background:var(--pink)}.hint{color:var(--mut);font-size:12px;display:block;margin-top:6px}.bl{font-size:9px;color:var(--mut);line-height:1.2;margin-bottom:2px;white-space:nowrap}.stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:2px}.stk i{display:block;width:100%}
 .ax{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;padding:4px 12px}
 .ax.y span{flex:1;text-align:center}
 .br{margin:12px 0}.br div:first-child{display:flex;justify-content:space-between;font-size:14px}
@@ -137,6 +137,10 @@ for(const [cat,,subs] of allCats())for(const [nm,isSub] of [[cat,0],...subsOf(ca
 if(!c)for(const [re,cat,sub] of KW){const k=tl.match(re);if(k&&ci(cat)>=0){c=cat;s=sub&&subsOf(cat).includes(sub)?sub:'';kw=k[0];break}}
 let n=rest.replace(/花了|用了|付了|买了|一共|总共|大概|左右/g,' ').replace(/\s+/g,' ').trim();if(n.toLowerCase()==kw.toLowerCase())n='';
 return{a:Math.round(a*100)/100,dt,c,s,n}}
+function vprev(){const el=$('#vp');if(!el)return;const t=(st.vt||'').trim(),r=t?parseVoice(t):null,cat=r&&r.c?r.c:st.cat;
+document.querySelectorAll('.grid .cat[data-cat]').forEach(b=>b.classList.toggle('on',b.dataset.cat==cat));
+if(!r){el.innerHTML='';return}const ok=r.a>0&&r.c,dl=r.dt==today()?'Today':r.dt;
+el.innerHTML=ok?`✓ Will save: ${icon(r.c)} ${esc(r.c)}${r.s?' / '+esc(r.s):''} · ${money(r.a)} · ${dl}${r.n?' · '+esc(r.n):''}`:`⚠ Not ready — ${r.c?'':'category not recognised'}${!r.c&&!(r.a>0)?', ':''}${r.a>0?'':'no amount heard'}`}
 async function voice(){const t=(st.vt||'').trim();if(!t)return toast('Say or type something first');const r=parseVoice(t);
 if(r.a>0&&r.c){await put({d:r.dt,c:r.c,s:r.s,a:r.a,n:r.n},null);st.vt='';return toast('Saved · '+r.c+(r.s?' / '+r.s:'')+' · '+money(r.a))}
 if(!(r.a>0)&&!r.c)return toast("Couldn't understand. Try: 超市40元");
@@ -151,7 +155,7 @@ const t=c=>`<button class="cat ${c[0]==st.cat?'on':''}" data-cat="${esc(c[0])}">
 return`<div class="grid">${v.map(t).join('')}${st.more?`<button class="cat" id="nc"><i>＋</i>New</button><button class="cat" id="less"><i>▲</i>Less</button>`:(C.length>7?`<button class="cat" id="more"><i>⋯</i>More</button>`:'')}</div>`}
 function viewCats(){return`<h3>Edit categories <button class="link" id="ecx">Done</button></h3><small class="hint">The first 7 show on the Add page. Use ▲ ▼ to reorder.</small><div style="height:8px"></div>${S.cats.map((c,i)=>`<div class="tx" style="cursor:default"><button class="ibtn" data-ic2="${i}">${c.icon}</button><input data-rn="${i}" value="${esc(c.name)}" maxlength="20" style="flex:1;padding:8px 10px"><button data-up="${i}">▲</button><button data-dn="${i}">▼</button><button data-dc="${i}">×</button></div>${st.pick===i?`<div class="ic" style="margin:6px 0 10px">${ICONS.map(x=>`<button data-seti="${x}">${x}</button>`).join('')}</div>`:''}`).join('')}<button class="chip plus" id="nc">+ New category</button>`}
 function viewAdd(){if(st.nc)return viewNew();if(st.ec)return viewCats();const subs=subsOf(st.cat);
-return`${st.editId?`<div class="banner">Editing expense <button class="link" id="cancel">Cancel</button></div>`:''}${st.editId?'':`<div class="vbox"><input id="vt" enterkeyhint="go" placeholder="Say or type: 超市40元" value="${esc(st.vt||'')}"><button class="chip on" id="vgo">Add</button></div>`}<div class="amt"><span>$</span><input id="amt" inputmode="decimal" placeholder="0.00" value="${esc(st.amt)}"></div>
+return`${st.editId?`<div class="banner">Editing expense <button class="link" id="cancel">Cancel</button></div>`:''}${st.editId?'':`<div class="vbox"><input id="vt" enterkeyhint="go" placeholder="Say or type: 超市40元" value="${esc(st.vt||'')}"><button class="chip on" id="vgo">Add</button></div><div id="vp" class="vp"></div>`}<div class="amt"><span>$</span><input id="amt" inputmode="decimal" placeholder="0.00" value="${esc(st.amt)}"></div>
 <h3>Category <button class="link" id="ec">Edit</button></h3>${gridHtml()}
 <h3>${esc(st.cat)} sub-categories <button class="link" id="ed">${st.edit?'Done':'Edit'}</button></h3>
 <div class="chips">${subs.map((s,i)=>`<button class="chip ${s==st.sub?'on':''}" data-sub="${i}">${esc(s)}${st.edit?`<b data-del="${i}">×</b>`:''}</button>`).join('')}
@@ -184,10 +188,10 @@ function render(){const lock=CL&&!USER;$('nav').style.display=lock?'none':'flex'
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==st.tab));
 $m.innerHTML=lock?viewAuth():{add:viewAdd,hist:viewHist,stats:viewStats,rec:viewRec}[st.tab]();
 const k=today().slice(0,7);$('#hs').textContent=lock?'Shared ledger':'This month '+money(S.tx.filter(x=>x.d.startsWith(k)).reduce((s,x)=>s+x.a,0))+(CL&&!navigator.onLine?' · Offline':'')+(CL&&Q().length?' · '+Q().length+' to sync':'');
-if(st.adding){const i=$('#ns');i&&i.focus()}}
+if(st.adding){const i=$('#ns');i&&i.focus()}vprev()}
 $m.addEventListener('keydown',async e=>{if(e.target.id=='vt'&&e.key=='Enter'){await voice();render()}});
 $m.addEventListener('change',async e=>{const i=e.target.dataset.rn;if(i===undefined)return;const c=S.cats[+i],nv=e.target.value.trim();if(!nv||nv==c.name)return render();if(ci(nv)>=0){toast('That name already exists');return render()}await renameCat(c.name,nv);render()});
-$m.addEventListener('input',e=>{const i=e.target.id;if(i=='amt')st.amt=e.target.value;if(i=='note')st.note=e.target.value;if(i=='dt')st.dt=e.target.value;if(i=='cn')st.nn=e.target.value;if(i=='rp')st.rp=e.target.value;if(i=='vt')st.vt=e.target.value});
+$m.addEventListener('input',e=>{const i=e.target.id;if(i=='amt')st.amt=e.target.value;if(i=='note')st.note=e.target.value;if(i=='dt')st.dt=e.target.value;if(i=='cn')st.nn=e.target.value;if(i=='rp')st.rp=e.target.value;if(i=='vt'){st.vt=e.target.value;vprev()}});
 document.addEventListener('click',async e=>{const t=e.target,b=t.closest('button,[data-ed],[data-dr]');if(!b)return;const D=b.dataset,id=b.id;
 if(t.dataset.del!==undefined){subsOf(st.cat).splice(+t.dataset.del,1);st.sub='';await cfg()}
 else if(D.tab){st.tab=D.tab;st.adding=false}
