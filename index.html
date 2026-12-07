@@ -50,7 +50,7 @@ nav button i{font-style:normal;font-size:22px}nav button.on{color:var(--pd);font
 .total{font-size:34px;font-weight:800;text-align:center;margin:4px 0 14px}
 .bars{display:flex;align-items:flex-end;gap:3px;height:120px;background:var(--card);border-radius:20px;padding:12px 10px 4px}
 .bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-.stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:2px}.stk i{display:block;width:100%}
+.bl{font-size:9px;color:var(--mut);line-height:1.2;margin-bottom:2px;white-space:nowrap}.stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:2px}.stk i{display:block;width:100%}
 .ax{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;padding:4px 12px}
 .ax.y span{flex:1;text-align:center}
 .br{margin:12px 0}.br div:first-child{display:flex;justify-content:space-between;font-size:14px}
@@ -130,7 +130,7 @@ ${st.editId?'':`<h3>Repeat</h3><select id="rp">${[['none','Never'],['weekly','Ev
 function viewHist(){const T=x=>x.ts||+x.id||0,t=[...S.tx].sort((a,b)=>b.d.localeCompare(a.d)||T(b)-T(a));
 const who=USER?`<div class="day">Signed in as ${esc(uname())} <button class="link" id="so">Sign out</button></div>`:'';if(!t.length)return who+empty('No expenses yet. Add your first one!');
 let h=`${who}<h3>${t.length} expenses <button class="link" id="csv">Export CSV</button></h3><small style="color:var(--mut)">Sorted by expense date. Tap an expense to edit it.</small><div style="height:10px"></div>`;
-t.forEach(x=>{h+=`<div class="tx" data-ed="${x.id}"><i>${icon(x.c)}</i><div>${esc(x.c)}${x.s?' · '+esc(x.s):''}<small>${new Date(x.d+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}${x.by?' · '+esc(x.by):''}${x.n?' · '+esc(x.n):''}</small></div><em>${money(x.a)}</em><button data-rm="${x.id}">×</button></div>`});return h}
+let d='';t.forEach(x=>{if(x.d!=d){d=x.d;h+=`<div class="day">${new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</div>`}h+=`<div class="tx" data-ed="${x.id}"><i>${icon(x.c)}</i><div>${esc(x.c)}${x.s?' · '+esc(x.s):''}<small>${x.by?esc(x.by):''}${x.by&&x.n?' · ':''}${esc(x.n||'')}</small></div><em>${money(x.a)}</em><button data-rm="${x.id}">×</button></div>`});return h}
 function pie(list,tot){if(!list.length)return'';const R=60,tx=(m,p)=>`<text x="${.64*R*Math.cos(m)}" y="${.64*R*Math.sin(m)}" style="pointer-events:none" text-anchor="middle" dominant-baseline="central" font-size="8" font-weight="700" fill="#4A2B3A">${p}%</text>`;let a=-Math.PI/2;
 return`<svg class="pie" viewBox="-64 -64 128 128">${list.length==1?`<circle data-dr="${esc(list[0][0])}" r="${R}" fill="${col(list[0][0])}"/><text style="pointer-events:none" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#4A2B3A">100%</text>`:list.map(([c,v])=>{const f=v/tot,b=a+f*2*Math.PI,m=(a+b)/2,p=`M0 0L${R*Math.cos(a)} ${R*Math.sin(a)}A${R} ${R} 0 ${b-a>Math.PI?1:0} 1 ${R*Math.cos(b)} ${R*Math.sin(b)}Z`;a=b;return`<path data-dr="${esc(c)}" d="${p}" fill="${col(c)}" style="stroke:var(--card);cursor:pointer" stroke-width="1.5"/>${f>=.07?tx(m,Math.round(f*100)):''}`}).join('')}</svg>`}
 function drill(t,by){const c=st.drill;if(!c||!by[c])return'';const m={};t.filter(x=>x.c==c).forEach(x=>{const k=x.s||'No sub-category';m[k]=(m[k]||0)+x.a});const l=Object.entries(m).sort((a,b)=>b[1]-a[1]),tt=by[c];
@@ -142,11 +142,11 @@ function viewStats(){const M=st.mode=='month',key=M?`${st.y}-${String(st.mo+1).p
 const t=S.tx.filter(x=>x.d.startsWith(key)),tot=t.reduce((s,x)=>s+x.a,0);
 const n=M?new Date(st.y,st.mo+1,0).getDate():12,arr=Array(n).fill(0);t.forEach(x=>arr[M?+x.d.slice(8)-1:+x.d.slice(5,7)-1]+=x.a);const mx=Math.max(...arr,1);
 const by={};t.forEach(x=>by[x.c]=(by[x.c]||0)+x.a);const list=Object.entries(by).sort((a,b)=>b[1]-a[1]);
-const seg=Array.from({length:n},()=>({}));t.forEach(x=>{const i=M?+x.d.slice(8)-1:+x.d.slice(5,7)-1;seg[i][x.c]=(seg[i][x.c]||0)+x.a});
+const kf=v=>v>=1000?(+(v/1000).toFixed(1))+'k':Math.round(v);const seg=Array.from({length:n},()=>({}));t.forEach(x=>{const i=M?+x.d.slice(8)-1:+x.d.slice(5,7)-1;seg[i][x.c]=(seg[i][x.c]||0)+x.a});
 return`<div class="seg"><button data-mode="month" class="${M?'on':''}">Monthly</button><button data-mode="year" class="${M?'':'on'}">Yearly</button></div>
 <div class="nav"><button data-nav="-1">‹</button><span>${M?new Date(st.y,st.mo).toLocaleDateString('en-AU',{month:'long',year:'numeric'}):st.y}</span><button data-nav="1">›</button></div>
 <div class="total">${money(tot)}</div>
-<div class="bars">${arr.map((v,i)=>`<div class="bar">${v?`<div class="stk" style="height:${v/mx*100}%">${list.map(([c])=>seg[i][c]?`<i style="height:${seg[i][c]/v*100}%;background:${col(c)}"></i>`:'').join('')}</div>`:''}</div>`).join('')}</div>
+<div class="bars">${arr.map((v,i)=>`<div class="bar">${v&&!M?`<span class="bl">${kf(v)}</span>`:''}${v?`<div class="stk" style="height:${v/mx*100*(M?1:.8)}%">${list.map(([c])=>seg[i][c]?`<i style="height:${seg[i][c]/v*100}%;background:${col(c)}"></i>`:'').join('')}</div>`:''}</div>`).join('')}</div>
 <div class="ax ${M?'':'y'}">${M?`<span>1</span><span>${n}</span>`:'JFMAMJJASOND'.split('').map(l=>`<span>${l}</span>`).join('')}</div>
 <h3>By category</h3>${pie(list,tot)}${drill(t,by)}${list.length?list.map(([c,v])=>`<div class="br" data-dr="${esc(c)}" style="cursor:pointer"><div><span>${icon(c)} ${esc(c)}</span><span>${money(v)} · ${Math.round(v/tot*100)}%</span></div><div><i style="width:${v/tot*100}%;background:${col(c)}"></i></div></div>`).join(''):empty('Nothing spent in this period.')}`}
 function render(){const lock=CL&&!USER;$('nav').style.display=lock?'none':'flex';if(st.loading){$m.innerHTML='';return}
