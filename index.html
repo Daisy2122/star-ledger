@@ -16,7 +16,7 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px 8px}
 header svg{width:48px;height:48px}
 header h1{font-size:20px;margin:0;line-height:1.1}header small{color:var(--mut);font-size:13px}
 main{padding:0 20px;max-width:520px;margin:0 auto}
-h3{font-size:15px;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:center}
+h3{font-size:15px;margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer}
 input{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;min-width:0;width:100%}
@@ -50,7 +50,7 @@ nav button i{font-style:normal;font-size:22px}nav button.on{color:var(--pd);font
 .total{font-size:34px;font-weight:800;text-align:center;margin:4px 0 14px}
 .bars{display:flex;align-items:flex-end;gap:3px;height:120px;background:var(--card);border-radius:20px;padding:12px 10px 4px}
 .bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-.vbox{display:flex;gap:8px;margin-top:8px;align-items:center}.mic{font-size:22px;background:var(--pl);border-radius:99px;width:46px;height:46px;flex:none}.mic.on{background:var(--pink)}.hint{color:var(--mut);font-size:12px;display:block;margin-top:6px}.bl{font-size:9px;color:var(--mut);line-height:1.2;margin-bottom:2px;white-space:nowrap}.stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:2px}.stk i{display:block;width:100%}
+#save{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:5}.ibtn{font-size:22px!important;background:var(--pl);border-radius:12px;width:40px;height:40px;flex:none;padding:0!important}.vbox{display:flex;gap:8px;margin-top:8px;align-items:center}.mic{font-size:22px;background:var(--pl);border-radius:99px;width:46px;height:46px;flex:none}.mic.on{background:var(--pink)}.hint{color:var(--mut);font-size:12px;display:block;margin-top:6px}.bl{font-size:9px;color:var(--mut);line-height:1.2;margin-bottom:2px;white-space:nowrap}.stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:2px}.stk i{display:block;width:100%}
 .ax{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;padding:4px 12px}
 .ax.y span{flex:1;text-align:center}
 .br{margin:12px 0}.br div:first-child{display:flex;justify-content:space-between;font-size:14px}
@@ -73,22 +73,23 @@ const ICONS=Array.from("🍜☕🍰🛒👕🎁📚🎮🎵✈️🐶🐱👶�
 const COL=['#FF7FA8','#6FD3A0','#B79CFF','#FFC36B','#6EC6FF','#FF9E7A','#8FE0D0','#E58BD6','#A6D96A','#FFB3C7','#9AA8FF','#F2A65A','#C9B6FF','#7BC8F6','#F7A8B8'];
 const K='starledger.v1',$m=document.getElementById('m'),$=s=>document.querySelector(s);
 const KQ='starledger.q',KC='starledger.cache';let S={},USER=null;if(!CL){try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){}}
-S.tx=S.tx||[];S.subs=S.subs||{};S.custom=S.custom||[];S.rec=S.rec||[];
-const allCats=()=>[...BASE,...S.custom.map(c=>[c.name,c.icon,[]])];
-const ci=n=>allCats().findIndex(c=>c[0]==n),icon=c=>allCats()[ci(c)]?.[1]||'✨',col=c=>COL[Math.max(ci(c),0)%COL.length];
+S.tx=S.tx||[];S.subs=S.subs||{};S.custom=S.custom||[];S.rec=S.rec||[];normCats();
+function normCats(){if(S.cats&&S.cats.length)return;const f=['Supermarket','Dining','Shopping'],b=BASE.map((c,i)=>({name:c[0],icon:c[1],k:i}));S.cats=[...f.map(n=>b.find(x=>x.name==n)),...b.filter(x=>!f.includes(x.name))];(S.custom||[]).forEach((c,i)=>S.cats.push({name:c.name,icon:c.icon,k:BASE.length+i}))}
+const allCats=()=>S.cats.map(c=>[c.name,c.icon,(BASE.find(b=>b[0]==c.name)||[0,0,[]])[2]]);
+const ci=n=>allCats().findIndex(c=>c[0]==n),icon=c=>allCats()[ci(c)]?.[1]||'✨',col=c=>{const x=S.cats.find(z=>z.name==c);return COL[(x?x.k:[...c].reduce((s,ch)=>s+ch.charCodeAt(0),0))%COL.length]};
 const subsOf=c=>S.subs[c]||(S.subs[c]=[...(allCats()[ci(c)]?.[2]||[])]);
 const save=()=>{if(CL)return;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Could not save on this device')}};
-const cfg=async()=>{save();if(!CL)return;const q=Q().filter(o=>o.op!='cfg');q.push({op:'cfg',data:{subs:S.subs,custom:S.custom,rec:S.rec}});setQ(q);cacheSave();await flush()};
+const cfg=async()=>{save();if(!CL)return;const q=Q().filter(o=>o.op!='cfg');q.push({op:'cfg',data:{subs:S.subs,custom:S.custom,rec:S.rec,cats:S.cats}});setQ(q);cacheSave();await flush()};
 const uname=()=>USER?(USER.user_metadata?.name||USER.email.split('@')[0]):'';
 const Q=()=>{try{return JSON.parse(localStorage.getItem(KQ))||[]}catch(e){return[]}},setQ=q=>{try{localStorage.setItem(KQ,JSON.stringify(q))}catch(e){}};
-const cacheSave=()=>{if(!CL)return;try{localStorage.setItem(KC,JSON.stringify({tx:S.tx,subs:S.subs,custom:S.custom,rec:S.rec,user:USER&&{id:USER.id,email:USER.email,user_metadata:USER.user_metadata}}))}catch(e){}};
+const cacheSave=()=>{if(!CL)return;try{localStorage.setItem(KC,JSON.stringify({tx:S.tx,subs:S.subs,custom:S.custom,rec:S.rec,cats:S.cats,user:USER&&{id:USER.id,email:USER.email,user_metadata:USER.user_metadata}}))}catch(e){}};
 const netErr=m=>/fetch|network|load failed|offline/i.test(m||'');
 async function pull(){if(Q().length)return;const t=await CL.from('expenses').select('*').order('created_at',{ascending:false});if(t.error){if(!netErr(t.error.message))toast(t.error.message);return}
 S.tx=t.data.map(r=>({id:r.id,d:r.d,c:r.c,s:r.s,a:+r.a,n:r.n,by:r.by_name,ts:Date.parse(r.created_at),rk:r.rec_key}));
-const c=await CL.from('ledger_config').select('data').eq('id',1).maybeSingle();if(c.data?.data){S.subs=c.data.data.subs||{};S.custom=c.data.data.custom||[];S.rec=c.data.data.rec||[]}cacheSave()}
+const c=await CL.from('ledger_config').select('data').eq('id',1).maybeSingle();if(c.data?.data){S.subs=c.data.data.subs||{};S.custom=c.data.data.custom||[];S.rec=c.data.data.rec||[];S.cats=c.data.data.cats||null;normCats()}cacheSave()}
 let busy=false;
 async function flush(){if(!CL||!USER||!navigator.onLine||busy)return;busy=true;try{let q=Q();while(q.length){const o=q[0];let r;
-try{r=o.op=='ins'?await CL.from('expenses').upsert({...o.row,id:o.id},{onConflict:'id',ignoreDuplicates:true}):o.op=='upd'?await CL.from('expenses').update(o.row).eq('id',o.id):o.op=='del'?await CL.from('expenses').delete().eq('id',o.id):await CL.from('ledger_config').upsert({id:1,data:o.data})}catch(e){return}
+try{r=o.op=='ins'?await CL.from('expenses').upsert({...o.row,id:o.id},{onConflict:'id',ignoreDuplicates:true}):o.op=='upd'?await CL.from('expenses').update(o.row).eq('id',o.id):o.op=='del'?await CL.from('expenses').delete().eq('id',o.id):o.op=='ren'?await CL.from('expenses').update({c:o.nw}).eq('c',o.old):await CL.from('ledger_config').upsert({id:1,data:o.data})}catch(e){return}
 if(r.error){if(netErr(r.error.message))return;toast(r.error.message)}
 q=Q().slice(1);setQ(q)}
 await pull();await genRec()}finally{busy=false}}
@@ -98,6 +99,8 @@ else{id=crypto.randomUUID();S.tx.push({id,...r,by:uname(),ts:Date.now()});q.push
 setQ(q);cacheSave();await flush();return 1}
 async function del(id){S.tx=S.tx.filter(x=>x.id!=id);if(!CL){save();return}
 let q=Q();const had=q.some(o=>o.op=='ins'&&o.id==id);q=q.filter(o=>o.id!=id);if(!had)q.push({op:'del',id});setQ(q);cacheSave();await flush()}
+async function renameCat(o,n){subsOf(o);S.subs[n]=S.subs[o];delete S.subs[o];S.cats.find(c=>c.name==o).name=n;S.tx.forEach(x=>{if(x.c==o)x.c=n});S.rec.forEach(r=>{if(r.c==o)r.c=n});if(st.cat==o)st.cat=n;
+if(CL){const q=Q();q.push({op:'ren',old:o,nw:n});setQ(q)}await cfg()}
 const ymd=D=>`${D.getFullYear()}-${String(D.getMonth()+1).padStart(2,'0')}-${String(D.getDate()).padStart(2,'0')}`;
 function due(r,k){const [y,m,d]=r.start.split('-').map(Number);if(r.f=='weekly'||r.f=='fortnightly')return ymd(new Date(y,m-1,d+k*(r.f=='weekly'?7:14)));
 const b=r.f=='yearly'?new Date(y+k,m-1,1):new Date(y,m-1+k,1);return ymd(new Date(b.getFullYear(),b.getMonth(),Math.min(d,new Date(b.getFullYear(),b.getMonth()+1,0).getDate())))}
@@ -113,7 +116,7 @@ USER=r.data.user;st.err='';await flush();render()}
 const money=n=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(n);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const st={tab:'add',cat:'Dining',sub:'',adding:false,edit:false,amt:'',note:'',dt:today(),mode:'month',y:new Date().getFullYear(),mo:new Date().getMonth(),loading:!!CL,nn:'',ni:'✨',rp:'none',drill:''};
+const st={tab:'add',cat:'Dining',sub:'',adding:false,edit:false,amt:'',note:'',dt:today(),mode:'month',y:new Date().getFullYear(),mo:new Date().getMonth(),loading:!!CL,nn:'',ni:'✨',rp:'none',drill:'',more:false,ec:false,pick:null};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
 const empty=t=>`<div class="empty"><svg><use href="#sf"/></svg><p>${t}</p></div>`;
 /*VOICE*/
@@ -134,24 +137,25 @@ for(const [cat,,subs] of allCats())for(const [nm,isSub] of [[cat,0],...subsOf(ca
 if(!c)for(const [re,cat,sub] of KW){const k=tl.match(re);if(k&&ci(cat)>=0){c=cat;s=sub&&subsOf(cat).includes(sub)?sub:'';kw=k[0];break}}
 let n=rest.replace(/花了|用了|付了|买了|一共|总共|大概|左右/g,' ').replace(/\s+/g,' ').trim();if(n.toLowerCase()==kw.toLowerCase())n='';
 return{a:Math.round(a*100)/100,dt,c,s,n}}
-function voice(){const t=(st.vt||'').trim();if(!t)return toast('Say or type something first');const r=parseVoice(t);
+async function voice(){const t=(st.vt||'').trim();if(!t)return toast('Say or type something first');const r=parseVoice(t);
+if(r.a>0&&r.c){await put({d:r.dt,c:r.c,s:r.s,a:r.a,n:r.n},null);st.vt='';return toast('Saved · '+r.c+(r.s?' / '+r.s:'')+' · '+money(r.a))}
 if(!(r.a>0)&&!r.c)return toast("Couldn't understand. Try: 超市40元");
 if(r.a>0)st.amt=String(r.a);if(r.c){st.cat=r.c;st.sub=r.s}st.dt=r.dt;st.note=r.n;st.vt='';st.rp='none';st.adding=false;st.edit=false;st.nc=false;
-toast((r.c||'Pick a category')+' · '+(r.a>0?money(r.a):'no amount')+' — check, then Save')}
-function listen(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast('Mic not available here. Use the keyboard mic instead.');
-const r=new R();r.lang='zh-CN';r.onresult=e=>{st.vt=e.results[0][0].transcript;voice();render()};r.onerror=()=>toast('Mic blocked. Use the keyboard mic instead.');r.onend=()=>{if(st.listening){st.listening=false;render()}};
-try{r.start();st.listening=true;render()}catch(e){toast('Use the keyboard mic instead.')}}
+toast(r.c?'No amount heard. Enter it, then Save':'Pick a category, then Save')}
 /*ENDVOICE*/
 const viewAuth=()=>`<div class="auth"><p style="color:var(--mut);margin:0">Sign in to share this ledger with your partner.</p><input id="nm" placeholder="Your name (for sign up)" value="${esc(st.nm)}"><input id="em" type="email" placeholder="Email" value="${esc(st.em)}"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="save" id="signin">Sign in</button><button class="link" id="signup">Create account</button>${st.err?`<p class="err">${esc(st.err)}</p>`:''}</div>`;
 const viewNew=()=>`<h3>New category</h3><input id="cn" placeholder="Category name" maxlength="20" value="${esc(st.nn)}"><h3>Choose an icon</h3><div class="ic">${ICONS.map(i=>`<button class="${i==st.ni?'on':''}" data-ic="${i}">${i}</button>`).join('')}</div><button class="save" id="ncok">Create category</button><button class="link" id="ncx" style="display:block;margin:14px auto">Cancel</button>`;
 const pin=n=>{const i=['Supermarket','Dining','Shopping'].indexOf(n);return i<0?9:i};
-function viewAdd(){if(st.nc)return viewNew();const subs=subsOf(st.cat),cu=S.custom.some(c=>c.name==st.cat);
-return`${st.editId?`<div class="banner">Editing expense <button class="link" id="cancel">Cancel</button></div>`:''}${st.editId?'':`<div class="vbox"><input id="vt" enterkeyhint="go" placeholder="Say or type: 超市40元" value="${esc(st.vt||'')}"><button class="mic ${st.listening?'on':''}" id="mic">🎤</button><button class="chip on" id="vgo">Fill</button></div><small class="hint">Tip: tap the 🎤 on your keyboard to speak Chinese, then tap Fill.</small>`}<div class="amt"><span>$</span><input id="amt" inputmode="decimal" placeholder="0.00" value="${esc(st.amt)}"></div>
-<h3>Category</h3><div class="grid">${[...allCats()].sort((a,b)=>pin(a[0])-pin(b[0])).map(c=>`<button class="cat ${c[0]==st.cat?'on':''}" data-cat="${esc(c[0])}"><i>${c[1]}</i>${esc(c[0])}</button>`).join('')}<button class="cat" id="nc"><i>＋</i>New</button></div>
+function gridHtml(){const C=allCats();let v=C;if(!st.more){v=C.slice(0,7);if(!v.some(c=>c[0]==st.cat)){const s=C.find(c=>c[0]==st.cat);if(s)v[6]=s}}
+const t=c=>`<button class="cat ${c[0]==st.cat?'on':''}" data-cat="${esc(c[0])}"><i>${c[1]}</i>${esc(c[0])}</button>`;
+return`<div class="grid">${v.map(t).join('')}${st.more?`<button class="cat" id="nc"><i>＋</i>New</button><button class="cat" id="less"><i>▲</i>Less</button>`:(C.length>7?`<button class="cat" id="more"><i>⋯</i>More</button>`:'')}</div>`}
+function viewCats(){return`<h3>Edit categories <button class="link" id="ecx">Done</button></h3><small class="hint">The first 7 show on the Add page. Use ▲ ▼ to reorder.</small><div style="height:8px"></div>${S.cats.map((c,i)=>`<div class="tx" style="cursor:default"><button class="ibtn" data-ic2="${i}">${c.icon}</button><input data-rn="${i}" value="${esc(c.name)}" maxlength="20" style="flex:1;padding:8px 10px"><button data-up="${i}">▲</button><button data-dn="${i}">▼</button><button data-dc="${i}">×</button></div>${st.pick===i?`<div class="ic" style="margin:6px 0 10px">${ICONS.map(x=>`<button data-seti="${x}">${x}</button>`).join('')}</div>`:''}`).join('')}<button class="chip plus" id="nc">+ New category</button>`}
+function viewAdd(){if(st.nc)return viewNew();if(st.ec)return viewCats();const subs=subsOf(st.cat);
+return`${st.editId?`<div class="banner">Editing expense <button class="link" id="cancel">Cancel</button></div>`:''}${st.editId?'':`<div class="vbox"><input id="vt" enterkeyhint="go" placeholder="Say or type: 超市40元" value="${esc(st.vt||'')}"><button class="chip on" id="vgo">Add</button></div>`}<div class="amt"><span>$</span><input id="amt" inputmode="decimal" placeholder="0.00" value="${esc(st.amt)}"></div>
+<h3>Category <button class="link" id="ec">Edit</button></h3>${gridHtml()}
 <h3>${esc(st.cat)} sub-categories <button class="link" id="ed">${st.edit?'Done':'Edit'}</button></h3>
 <div class="chips">${subs.map((s,i)=>`<button class="chip ${s==st.sub?'on':''}" data-sub="${i}">${esc(s)}${st.edit?`<b data-del="${i}">×</b>`:''}</button>`).join('')}
 ${st.adding?`<input id="ns" placeholder="New sub-category" maxlength="24"><button class="chip on" id="nsok">Add</button>`:`<button class="chip plus" id="plus">+ Add</button>`}</div>
-${st.edit&&cu?`<p><button class="link" id="dc">Delete this category</button></p>`:''}
 <h3>Details</h3><div class="row"><input type="date" id="dt" value="${st.dt}"><input id="note" placeholder="Note (optional)" maxlength="60" value="${esc(st.note)}"></div>
 ${st.editId?'':`<h3>Repeat</h3><select id="rp">${[['none','Never'],['weekly','Every week'],['fortnightly','Every 2 weeks'],['monthly','Every month'],['yearly','Every year']].map(o=>`<option value="${o[0]}" ${st.rp==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`}<button class="save" id="save">${st.editId?'Update expense':'Save expense'}</button>`}
 function viewHist(){const T=x=>x.ts||+x.id||0,t=[...S.tx].sort((a,b)=>b.d.localeCompare(a.d)||T(b)-T(a));
@@ -181,23 +185,28 @@ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dat
 $m.innerHTML=lock?viewAuth():{add:viewAdd,hist:viewHist,stats:viewStats,rec:viewRec}[st.tab]();
 const k=today().slice(0,7);$('#hs').textContent=lock?'Shared ledger':'This month '+money(S.tx.filter(x=>x.d.startsWith(k)).reduce((s,x)=>s+x.a,0))+(CL&&!navigator.onLine?' · Offline':'')+(CL&&Q().length?' · '+Q().length+' to sync':'');
 if(st.adding){const i=$('#ns');i&&i.focus()}}
-$m.addEventListener('keydown',e=>{if(e.target.id=='vt'&&e.key=='Enter'){voice();render()}});
+$m.addEventListener('keydown',async e=>{if(e.target.id=='vt'&&e.key=='Enter'){await voice();render()}});
+$m.addEventListener('change',async e=>{const i=e.target.dataset.rn;if(i===undefined)return;const c=S.cats[+i],nv=e.target.value.trim();if(!nv||nv==c.name)return render();if(ci(nv)>=0){toast('That name already exists');return render()}await renameCat(c.name,nv);render()});
 $m.addEventListener('input',e=>{const i=e.target.id;if(i=='amt')st.amt=e.target.value;if(i=='note')st.note=e.target.value;if(i=='dt')st.dt=e.target.value;if(i=='cn')st.nn=e.target.value;if(i=='rp')st.rp=e.target.value;if(i=='vt')st.vt=e.target.value});
 document.addEventListener('click',async e=>{const t=e.target,b=t.closest('button,[data-ed],[data-dr]');if(!b)return;const D=b.dataset,id=b.id;
 if(t.dataset.del!==undefined){subsOf(st.cat).splice(+t.dataset.del,1);st.sub='';await cfg()}
 else if(D.tab){st.tab=D.tab;st.adding=false}
-else if(D.cat){st.cat=D.cat;st.sub='';st.adding=false;st.edit=false}
+else if(D.cat){st.cat=D.cat;st.sub='';st.adding=false;st.edit=false;st.more=false}
 else if(D.sub!==undefined){const s=subsOf(st.cat)[D.sub];st.sub=st.sub==s?'':s}
 else if(id=='plus')st.adding=true;
-else if(id=='mic'){listen();return}
-else if(id=='vgo')voice();
+else if(id=='vgo')await voice();
+else if(id=='more')st.more=true;else if(id=='less')st.more=false;
+else if(id=='ec')st.ec=true;else if(id=='ecx'){st.ec=false;st.pick=null}
+else if(D.ic2!==undefined)st.pick=st.pick==+D.ic2?null:+D.ic2;
+else if(D.seti){S.cats[st.pick].icon=D.seti;st.pick=null;await cfg()}
+else if(D.up!==undefined||D.dn!==undefined){const i=+(D.up??D.dn),j=D.up!==undefined?i-1:i+1;if(j<0||j>=S.cats.length)return;[S.cats[i],S.cats[j]]=[S.cats[j],S.cats[i]];st.pick=null;await cfg()}
+else if(D.dc!==undefined){const c=S.cats[+D.dc];if(S.cats.length<2)return toast('Keep at least one category');if(!confirm('Delete "'+c.name+'"? Past expenses keep their records.'))return;S.cats.splice(+D.dc,1);if(st.cat==c.name)st.cat=S.cats[0].name;st.pick=null;await cfg()}
 else if(id=='ed')st.edit=!st.edit;
 else if(id=='nsok'){const v=$('#ns').value.trim(),l=subsOf(st.cat);if(v&&!l.includes(v)){l.push(v);st.sub=v;await cfg()}st.adding=false}
 else if(id=='nc'){st.nc=true;st.nn='';st.ni='✨'}
 else if(id=='ncx')st.nc=false;
 else if(D.ic)st.ni=D.ic;
-else if(id=='ncok'){const v=st.nn.trim();if(!v)return toast('Enter a name');if(ci(v)>=0)return toast('That category already exists');S.custom.push({name:v,icon:st.ni});st.cat=v;st.sub='';st.nc=false;await cfg()}
-else if(id=='dc'){if(!confirm('Delete category "'+st.cat+'"? Past expenses keep their records.'))return;S.custom=S.custom.filter(c=>c.name!=st.cat);st.cat='Dining';st.edit=false;await cfg()}
+else if(id=='ncok'){const v=st.nn.trim();if(!v)return toast('Enter a name');if(ci(v)>=0)return toast('That category already exists');S.cats.push({name:v,icon:st.ni,k:Math.max(-1,...S.cats.map(c=>c.k))+1});st.cat=v;st.sub='';st.nc=false;await cfg()}
 else if(id=='cancel'){st.editId=null;st.amt='';st.note=''}
 else if(id=='save'){const a=parseFloat(st.amt);if(!(a>0))return toast('Enter an amount');const ed=st.editId;
 const r={d:st.dt||today(),c:st.cat,s:st.sub,a:Math.round(a*100)/100,n:st.note.trim()};
@@ -217,7 +226,7 @@ else return;render()});
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&USER&&!st.editId&&!st.adding){await flush();render()}});
 addEventListener('online',async()=>{await flush();render()});addEventListener('offline',render);
 (async()=>{if(CL){let c=null;try{c=JSON.parse(localStorage.getItem(KC))}catch(e){}
-if(c)Object.assign(S,{tx:c.tx||[],subs:c.subs||{},custom:c.custom||[],rec:c.rec||[]});
+if(c)Object.assign(S,{tx:c.tx||[],subs:c.subs||{},custom:c.custom||[],rec:c.rec||[],cats:c.cats||null});normCats();
 let u=null;try{u=(await CL.auth.getSession()).data.session?.user||null}catch(e){}
 USER=u||(!navigator.onLine&&c?.user)||null}
 st.loading=false;if(!CL)await genRec();render();if(CL&&USER){await flush();render()}})();
