@@ -64,9 +64,10 @@ nav button i{font-style:normal;font-size:22px}nav button.on{color:var(--pd);font
 <header><svg><use href="#sf"/></svg><div><h1>Star Ledger</h1><small id="hs"></small></div></header>
 <main id="m"></main><div id="toast"></div>
 <nav><button data-tab="add"><i>➕</i>Add</button><button data-tab="hist"><i>🧾</i>History</button><button data-tab="stats"><i>📊</i>Stats</button><button data-tab="rec"><i>🔁</i>Repeat</button></nav>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-const SB_URL='',SB_KEY=''; // paste your Supabase Project URL and anon key here (see setup.sql notes)
+const SB_URL=window.SB_URL||'',SB_KEY=window.SB_KEY||'',CLOUD=!!SB_URL; // set in config.js
 const CL=SB_URL&&window.supabase?supabase.createClient(SB_URL,SB_KEY):null;
 const BASE=[["Dining","🍽️",["Restaurant","Cafe","Takeaway"]],["Supermarket","🛒",["Groceries","Snacks"]],["Shopping","🛍️",["Clothes","Online"]],["Transport","🚌",["Train / Bus","Rideshare"]],["House","🏠",["Rent","Repairs"]],["Entertainment","🎬",["Movies","Subscriptions"]],["Insurance","🛡️",["Health","Car","Home"]],["Energy","⚡",["Electricity","Gas"]],["Fit","💪",["Gym","Sports"]],["Medical","🏥",["Doctor","Pharmacy"]],["Utility","💧",["Internet","Phone","Water"]],["Car","🚗",["Fuel","Rego","Service"]]];
 const ICONS=Array.from("🍜☕🍰🛒👕🎁📚🎮🎵✈️🐶🐱👶💄💊🧾🔧🎓💼🌱🏖️🚲⛽📱💡🧴🍺🏋️🎨✨");
@@ -184,7 +185,7 @@ return`<div class="seg"><button data-mode="month" class="${M?'on':''}">Monthly</
 <div class="bars">${arr.map((v,i)=>`<div class="bar">${v&&!M?`<span class="bl">${kf(v)}</span>`:''}${v?`<div class="stk" style="height:${v/mx*100*(M?1:.8)}%">${list.map(([c])=>seg[i][c]?`<i style="height:${seg[i][c]/v*100}%;background:${col(c)}"></i>`:'').join('')}</div>`:''}</div>`).join('')}</div>
 <div class="ax ${M?'':'y'}">${M?`<span>1</span><span>${n}</span>`:'JFMAMJJASOND'.split('').map(l=>`<span>${l}</span>`).join('')}</div>
 <h3>By category</h3>${pie(list,tot)}${drill(t,by)}${list.length?list.map(([c,v])=>`<div class="br" data-dr="${esc(c)}" style="cursor:pointer"><div><span>${icon(c)} ${esc(c)}</span><span>${money(v)} · ${Math.round(v/tot*100)}%</span></div><div><i style="width:${v/tot*100}%;background:${col(c)}"></i></div></div>`).join(''):empty('Nothing spent in this period.')}`}
-function render(){const lock=CL&&!USER;$('nav').style.display=lock?'none':'flex';if(st.loading){$m.innerHTML='';return}
+function render(){if(CLOUD&&!CL){$m.innerHTML=empty('Can’t load the sign-in service.<br>Check your connection, then reload the app.');$('nav').style.display='none';return}const lock=CL&&!USER;$('nav').style.display=lock?'none':'flex';if(st.loading){$m.innerHTML='';return}
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==st.tab));
 $m.innerHTML=lock?viewAuth():{add:viewAdd,hist:viewHist,stats:viewStats,rec:viewRec}[st.tab]();
 const k=today().slice(0,7);$('#hs').textContent=lock?'Shared ledger':'This month '+money(S.tx.filter(x=>x.d.startsWith(k)).reduce((s,x)=>s+x.a,0))+(CL&&!navigator.onLine?' · Offline':'')+(CL&&Q().length?' · '+Q().length+' to sync':'');
