@@ -50,7 +50,7 @@ nav button i{font-style:normal;font-size:22px}nav button.on{color:var(--pd);font
 .total{font-size:34px;font-weight:800;text-align:center;margin:4px 0 14px}
 .bars{display:flex;align-items:flex-end;gap:3px;height:120px;background:var(--card);border-radius:20px;padding:12px 10px 4px}
 .bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-.bl{font-size:9px;color:var(--mut);line-height:1.2;margin-bottom:2px;white-space:nowrap}.stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:2px}.stk i{display:block;width:100%}
+.vbox{display:flex;gap:8px;margin-top:8px;align-items:center}.mic{font-size:22px;background:var(--pl);border-radius:99px;width:46px;height:46px;flex:none}.mic.on{background:var(--pink)}.hint{color:var(--mut);font-size:12px;display:block;margin-top:6px}.bl{font-size:9px;color:var(--mut);line-height:1.2;margin-bottom:2px;white-space:nowrap}.stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:2px}.stk i{display:block;width:100%}
 .ax{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;padding:4px 12px}
 .ax.y span{flex:1;text-align:center}
 .br{margin:12px 0}.br div:first-child{display:flex;justify-content:space-between;font-size:14px}
@@ -116,11 +116,38 @@ const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOStr
 const st={tab:'add',cat:'Dining',sub:'',adding:false,edit:false,amt:'',note:'',dt:today(),mode:'month',y:new Date().getFullYear(),mo:new Date().getMonth(),loading:!!CL,nn:'',ni:'✨',rp:'none',drill:''};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
 const empty=t=>`<div class="empty"><svg><use href="#sf"/></svg><p>${t}</p></div>`;
+/*VOICE*/
+const DG={零:0,〇:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},UN={十:10,百:100,千:1000};
+function cn(s){let t=0,n=0,l=0;for(const c of s){if(c in DG)n=DG[c];else if(c in UN){t+=(n||(c=='十'?1:n||1))*UN[c];n=0;l=UN[c]}}if(n&&l>=100&&/[百千][一二两三四五六七八九]$/.test(s))n*=l/10;return t+n}
+const KW=[[/咖啡|奶茶|星巴克|starbucks|瑞幸|coffee|cafe|下午茶|甜品/,'Dining','Cafe'],[/外卖|takeaway|ubereats|uber eats|menulog|doordash|送餐/,'Dining','Takeaway'],[/午饭|晚饭|早饭|早餐|午餐|晚餐|餐厅|饭店|吃饭|夜宵|火锅|烧烤|聚餐|麦当劳|mcdonald|kfc|肯德基|hungry jack|汉堡|寿司|拉面|披萨|pizza|brunch|小吃|自助|烤肉|海底捞|点心|早茶/,'Dining','Restaurant'],[/买菜|蔬菜|水果|肉|牛奶|鸡蛋|面包|海鲜|日用品|生活用品|清洁用品|菜市场/,'Supermarket','Groceries'],[/零食/,'Supermarket','Snacks'],[/超市|woolworths|coles|aldi|iga|costco|好市多|harris farm|沃尔|科尔斯|大润发/,'Supermarket',''],[/衣服|鞋|裤|裙|外套|包包|t恤|卫衣|优衣库|uniqlo|zara|cotton on|h&m/,'Shopping','Clothes'],[/网购|淘宝|京东|拼多多|亚马逊|amazon|temu|shein|ebay|网上买/,'Shopping','Online'],[/购物|买东西|商场|kmart|target|bunnings|ikea|化妆品|护肤|礼物|玩具|电子产品|手机壳/,'Shopping',''],[/打车|uber|滴滴|出租/,'Transport','Rideshare'],[/地铁|火车|公交|公车|巴士|opal|电车|轻轨/,'Transport','Train / Bus'],[/交通|车票/,'Transport',''],[/房租|租金/,'House','Rent'],[/维修|修理|装修|家具/,'House','Repairs'],[/电影|影院/,'Entertainment','Movies'],[/订阅|会员|netflix|spotify/,'Entertainment','Subscriptions'],[/娱乐|游戏|ktv|唱k|演唱会|酒吧/,'Entertainment',''],[/保险/,'Insurance',''],[/电费|电力/,'Energy','Electricity'],[/煤气|燃气/,'Energy','Gas'],[/健身房/,'Fit','Gym'],[/运动|健身|瑜伽|游泳|球/,'Fit',''],[/医生|看病|诊所|挂号|牙|医院|体检/,'Medical','Doctor'],[/药/,'Medical','Pharmacy'],[/网费|宽带|网络/,'Utility','Internet'],[/话费|手机费|电话/,'Utility','Phone'],[/水费/,'Utility','Water'],[/加油|油费|汽油/,'Car','Fuel'],[/rego|注册费|过路费/,'Car','Rego'],[/保养|洗车|轮胎|车检/,'Car','Service']];
+function parseVoice(t){t=t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[，,。！!？?、]/g,' ').trim();
+let a=NaN,rest=t,m;const tl=t.toLowerCase();
+if(m=t.match(/\d+(?:\.\d+)?/)){a=+m[0];const u=t.slice(m.index+m[0].length).match(/^\s*(块|元|刀|澳币|澳元|dollars?|aud|bucks)?/i);let len=m[0].length+u[0].length;
+if(u[1]&&/^(块|元|刀)$/.test(u[1])){const f=t.slice(m.index+len).match(/^([0-9一二三四五六七八九])\s*(?:毛|角)?/);if(f){a+=(DG[f[1]]??+f[1])/10;len+=f[0].length}}rest=t.slice(0,m.index)+' '+t.slice(m.index+len)}
+else{const rs=[...t.matchAll(/([零〇一二两三四五六七八九十百千]+)(点[零〇一二三四五六七八九]+)?\s*(块|元|刀)?/g)].filter(x=>x[3]||x[1].length>1);
+if(rs.length){const b=rs.find(x=>x[3])||[...rs].sort((p,q)=>q[1].length-p[1].length)[0];a=cn(b[1]);if(b[2])[...b[2].slice(1)].forEach((d,i)=>a+=DG[d]/10**(i+1));let len=b[0].length;
+if(b[3]){const f=t.slice(b.index+len).match(/^([一二三四五六七八九])\s*(?:毛|角)?/);if(f){a+=DG[f[1]]/10;len+=f[0].length}}rest=t.slice(0,b.index)+' '+t.slice(b.index+len)}}
+let dt=today();const off=/前天/.test(rest)?2:/昨天|昨日/.test(rest)?1:0;if(off){const x=new Date();x.setDate(x.getDate()-off);dt=ymd(x)}
+rest=rest.replace(/今天|今日|昨天|昨日|前天/g,' ');
+let c='',s='',kw='',best=0;
+for(const [cat,,subs] of allCats())for(const [nm,isSub] of [[cat,0],...subsOf(cat).map(x=>[x,1])]){const n=nm.toLowerCase();if(n.length>best&&tl.includes(n)){best=n.length;c=cat;s=isSub?nm:'';kw=nm}}
+if(!c)for(const [re,cat,sub] of KW){const k=tl.match(re);if(k&&ci(cat)>=0){c=cat;s=sub&&subsOf(cat).includes(sub)?sub:'';kw=k[0];break}}
+let n=rest.replace(/花了|用了|付了|买了|一共|总共|大概|左右/g,' ').replace(/\s+/g,' ').trim();if(n.toLowerCase()==kw.toLowerCase())n='';
+return{a:Math.round(a*100)/100,dt,c,s,n}}
+function voice(){const t=(st.vt||'').trim();if(!t)return toast('Say or type something first');const r=parseVoice(t);
+if(!(r.a>0)&&!r.c)return toast("Couldn't understand. Try: 超市40元");
+if(r.a>0)st.amt=String(r.a);if(r.c){st.cat=r.c;st.sub=r.s}st.dt=r.dt;st.note=r.n;st.vt='';st.rp='none';st.adding=false;st.edit=false;st.nc=false;
+toast((r.c||'Pick a category')+' · '+(r.a>0?money(r.a):'no amount')+' — check, then Save')}
+function listen(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast('Mic not available here. Use the keyboard mic instead.');
+const r=new R();r.lang='zh-CN';r.onresult=e=>{st.vt=e.results[0][0].transcript;voice();render()};r.onerror=()=>toast('Mic blocked. Use the keyboard mic instead.');r.onend=()=>{if(st.listening){st.listening=false;render()}};
+try{r.start();st.listening=true;render()}catch(e){toast('Use the keyboard mic instead.')}}
+/*ENDVOICE*/
 const viewAuth=()=>`<div class="auth"><p style="color:var(--mut);margin:0">Sign in to share this ledger with your partner.</p><input id="nm" placeholder="Your name (for sign up)" value="${esc(st.nm)}"><input id="em" type="email" placeholder="Email" value="${esc(st.em)}"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="save" id="signin">Sign in</button><button class="link" id="signup">Create account</button>${st.err?`<p class="err">${esc(st.err)}</p>`:''}</div>`;
 const viewNew=()=>`<h3>New category</h3><input id="cn" placeholder="Category name" maxlength="20" value="${esc(st.nn)}"><h3>Choose an icon</h3><div class="ic">${ICONS.map(i=>`<button class="${i==st.ni?'on':''}" data-ic="${i}">${i}</button>`).join('')}</div><button class="save" id="ncok">Create category</button><button class="link" id="ncx" style="display:block;margin:14px auto">Cancel</button>`;
+const pin=n=>{const i=['Supermarket','Dining','Shopping'].indexOf(n);return i<0?9:i};
 function viewAdd(){if(st.nc)return viewNew();const subs=subsOf(st.cat),cu=S.custom.some(c=>c.name==st.cat);
-return`${st.editId?`<div class="banner">Editing expense <button class="link" id="cancel">Cancel</button></div>`:''}<div class="amt"><span>$</span><input id="amt" inputmode="decimal" placeholder="0.00" value="${esc(st.amt)}"></div>
-<h3>Category</h3><div class="grid">${allCats().map(c=>`<button class="cat ${c[0]==st.cat?'on':''}" data-cat="${esc(c[0])}"><i>${c[1]}</i>${esc(c[0])}</button>`).join('')}<button class="cat" id="nc"><i>＋</i>New</button></div>
+return`${st.editId?`<div class="banner">Editing expense <button class="link" id="cancel">Cancel</button></div>`:''}${st.editId?'':`<div class="vbox"><input id="vt" enterkeyhint="go" placeholder="Say or type: 超市40元" value="${esc(st.vt||'')}"><button class="mic ${st.listening?'on':''}" id="mic">🎤</button><button class="chip on" id="vgo">Fill</button></div><small class="hint">Tip: tap the 🎤 on your keyboard to speak Chinese, then tap Fill.</small>`}<div class="amt"><span>$</span><input id="amt" inputmode="decimal" placeholder="0.00" value="${esc(st.amt)}"></div>
+<h3>Category</h3><div class="grid">${[...allCats()].sort((a,b)=>pin(a[0])-pin(b[0])).map(c=>`<button class="cat ${c[0]==st.cat?'on':''}" data-cat="${esc(c[0])}"><i>${c[1]}</i>${esc(c[0])}</button>`).join('')}<button class="cat" id="nc"><i>＋</i>New</button></div>
 <h3>${esc(st.cat)} sub-categories <button class="link" id="ed">${st.edit?'Done':'Edit'}</button></h3>
 <div class="chips">${subs.map((s,i)=>`<button class="chip ${s==st.sub?'on':''}" data-sub="${i}">${esc(s)}${st.edit?`<b data-del="${i}">×</b>`:''}</button>`).join('')}
 ${st.adding?`<input id="ns" placeholder="New sub-category" maxlength="24"><button class="chip on" id="nsok">Add</button>`:`<button class="chip plus" id="plus">+ Add</button>`}</div>
@@ -154,13 +181,16 @@ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dat
 $m.innerHTML=lock?viewAuth():{add:viewAdd,hist:viewHist,stats:viewStats,rec:viewRec}[st.tab]();
 const k=today().slice(0,7);$('#hs').textContent=lock?'Shared ledger':'This month '+money(S.tx.filter(x=>x.d.startsWith(k)).reduce((s,x)=>s+x.a,0))+(CL&&!navigator.onLine?' · Offline':'')+(CL&&Q().length?' · '+Q().length+' to sync':'');
 if(st.adding){const i=$('#ns');i&&i.focus()}}
-$m.addEventListener('input',e=>{const i=e.target.id;if(i=='amt')st.amt=e.target.value;if(i=='note')st.note=e.target.value;if(i=='dt')st.dt=e.target.value;if(i=='cn')st.nn=e.target.value;if(i=='rp')st.rp=e.target.value});
+$m.addEventListener('keydown',e=>{if(e.target.id=='vt'&&e.key=='Enter'){voice();render()}});
+$m.addEventListener('input',e=>{const i=e.target.id;if(i=='amt')st.amt=e.target.value;if(i=='note')st.note=e.target.value;if(i=='dt')st.dt=e.target.value;if(i=='cn')st.nn=e.target.value;if(i=='rp')st.rp=e.target.value;if(i=='vt')st.vt=e.target.value});
 document.addEventListener('click',async e=>{const t=e.target,b=t.closest('button,[data-ed],[data-dr]');if(!b)return;const D=b.dataset,id=b.id;
 if(t.dataset.del!==undefined){subsOf(st.cat).splice(+t.dataset.del,1);st.sub='';await cfg()}
 else if(D.tab){st.tab=D.tab;st.adding=false}
 else if(D.cat){st.cat=D.cat;st.sub='';st.adding=false;st.edit=false}
 else if(D.sub!==undefined){const s=subsOf(st.cat)[D.sub];st.sub=st.sub==s?'':s}
 else if(id=='plus')st.adding=true;
+else if(id=='mic'){listen();return}
+else if(id=='vgo')voice();
 else if(id=='ed')st.edit=!st.edit;
 else if(id=='nsok'){const v=$('#ns').value.trim(),l=subsOf(st.cat);if(v&&!l.includes(v)){l.push(v);st.sub=v;await cfg()}st.adding=false}
 else if(id=='nc'){st.nc=true;st.nn='';st.ni='✨'}
