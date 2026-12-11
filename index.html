@@ -23,8 +23,8 @@ input{border:2px solid var(--line);background:var(--card);border-radius:14px;pad
 input:focus{outline:3px solid var(--pl);border-color:var(--pink)}
 .amt{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:24px;padding:14px 20px;margin-top:8px;border:2px solid var(--line)}
 .amt span{font-size:30px;color:var(--pd)}.amt input{border:0;font-size:38px;font-weight:700;padding:0;outline:0}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.cat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 2px;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:68px;gap:8px}
+.cat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:4px 2px;font-size:11.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:68px;min-width:0;overflow:hidden;text-align:center;line-height:1.15}.cat span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:100%;font-size:clamp(10px,2.9vw,11.5px)}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .cat i{font-style:normal;font-size:22px}.cat.on{background:var(--pl);border-color:var(--pink);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:7px 14px;font-size:14px}
@@ -101,6 +101,21 @@ else{id=crypto.randomUUID();S.tx.push({id,...r,by:uname(),ts:Date.now()});q.push
 setQ(q);cacheSave();await flush();return 1}
 async function del(id){S.tx=S.tx.filter(x=>x.id!=id);if(!CL){save();return}
 let q=Q();const had=q.some(o=>o.op=='ins'&&o.id==id);q=q.filter(o=>o.id!=id);if(!had)q.push({op:'del',id});setQ(q);cacheSave();await flush()}
+function csvRows(t){const rows=[];let r=[],f='',q=false;t=t.replace(/^\uFEFF/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';if(r.some(x=>x!==''))rows.push(r);r=[]}else f+=c}if(f!==''||r.length){r.push(f);if(r.some(x=>x!==''))rows.push(r)}return rows}
+async function importCsv(file){if(CL&&!navigator.onLine)return toast('Connect to the internet to import');const rows=csvRows(await file.text());if(rows.length<2)return toast('No rows found in this file');
+const hd=rows[0].map(x=>x.trim().toLowerCase()),ix=k=>hd.findIndex(x=>x.startsWith(k)),iD=ix('date'),iC=ix('category'),iS=ix('sub'),iA=ix('amount'),iB=ix('added'),iN=ix('note');
+if(iD<0||iC<0||iA<0)return toast('File needs Date, Category and Amount columns');
+const nd=s=>{let m;s=s.trim();if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;if(m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))return`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return''};
+const key=x=>[x.d,x.c,x.s,x.a.toFixed(2),x.n].join('|').toLowerCase(),have=new Set(S.tx.map(x=>key({...x,s:x.s||'',n:x.n||''})));let dup=0,bad=0;const add=[];
+for(const r of rows.slice(1)){const a=parseFloat(String(r[iA]||'').replace(/[$,]/g,'')),d=nd(r[iD]||'');let c=(r[iC]||'').trim();if(!(a>0)||!d||!c){bad++;continue}
+const ex=S.cats.find(z=>z.name.toLowerCase()==c.toLowerCase());if(ex)c=ex.name;
+const x={d,c,s:iS>=0?(r[iS]||'').trim():'',a:Math.round(a*100)/100,n:iN>=0?(r[iN]||'').trim():'',by:iB>=0?(r[iB]||'').trim():''};
+if(have.has(key(x))){dup++;continue}have.add(key(x));add.push(x)}
+if(!add.length)return toast(`Nothing new to import (${dup} duplicates${bad?', '+bad+' invalid':''})`);
+add.forEach(x=>{if(ci(x.c)<0)S.cats.push({name:x.c,icon:'✨',k:Math.max(-1,...S.cats.map(z=>z.k))+1});if(x.s&&!subsOf(x.c).includes(x.s))subsOf(x.c).push(x.s)});
+if(!CL)add.forEach((x,i)=>S.tx.push({id:Date.now()+i,ts:Date.now()+i,d:x.d,c:x.c,s:x.s,a:x.a,n:x.n,by:x.by}));
+else{for(let i=0;i<add.length;i+=200){const {error}=await CL.from('expenses').upsert(add.slice(i,i+200).map(x=>({id:crypto.randomUUID(),d:x.d,c:x.c,s:x.s,a:x.a,n:x.n,by_name:x.by||uname()})),{onConflict:'id',ignoreDuplicates:true});if(error)return toast(error.message)}}
+await cfg();if(CL)await flush();toast(`Imported ${add.length}${dup?' · skipped '+dup+' duplicates':''}${bad?' · '+bad+' invalid':''}`)}
 async function setName(n){const r=await CL.auth.updateUser({data:{name:n}});if(r.error)return toast(r.error.message);USER=r.data.user;cacheSave();
 const u=await CL.from('expenses').update({by_name:n}).eq('by_id',USER.id);if(u.error)toast(u.error.message);await flush();toast('Name updated')}
 async function renameCat(o,n){subsOf(o);S.subs[n]=S.subs[o];delete S.subs[o];S.cats.find(c=>c.name==o).name=n;S.tx.forEach(x=>{if(x.c==o)x.c=n});S.rec.forEach(r=>{if(r.c==o)r.c=n});if(st.cat==o)st.cat=n;
@@ -155,7 +170,7 @@ const viewAuth=()=>`<div class="auth"><p style="color:var(--mut);margin:0">Sign 
 const viewNew=()=>`<h3>New category</h3><input id="cn" placeholder="Category name" maxlength="20" value="${esc(st.nn)}"><h3>Choose an icon</h3><div class="ic">${ICONS.map(i=>`<button class="${i==st.ni?'on':''}" data-ic="${i}">${i}</button>`).join('')}</div><button class="save" id="ncok">Create category</button><button class="link" id="ncx" style="display:block;margin:14px auto">Cancel</button>`;
 const pin=n=>{const i=['Supermarket','Dining','Shopping'].indexOf(n);return i<0?9:i};
 function gridHtml(){const C=allCats();let v=C;if(!st.more){v=C.slice(0,7);if(!v.some(c=>c[0]==st.cat)){const s=C.find(c=>c[0]==st.cat);if(s)v[6]=s}}
-const t=c=>`<button class="cat ${c[0]==st.cat?'on':''}" data-cat="${esc(c[0])}"><i>${c[1]}</i>${esc(c[0])}</button>`;
+const t=c=>`<button class="cat ${c[0]==st.cat?'on':''}" data-cat="${esc(c[0])}"><i>${c[1]}</i><span>${esc(c[0])}</span></button>`;
 return`<div class="grid">${v.map(t).join('')}${st.more?`<button class="cat" id="nc"><i>＋</i>New</button><button class="cat" id="less"><i>▲</i>Less</button>`:(C.length>7?`<button class="cat" id="more"><i>⋯</i>More</button>`:'')}</div>`}
 function viewCats(){return`<h3>Edit categories <button class="link" id="ecx">Done</button></h3><small class="hint">The first 7 show on the Add page. Use ▲ ▼ to reorder.</small><div style="height:8px"></div>${S.cats.map((c,i)=>`<div class="tx" style="cursor:default"><button class="ibtn" data-ic2="${i}">${c.icon}</button><input data-rn="${i}" value="${esc(c.name)}" maxlength="20" style="flex:1;padding:8px 10px"><button data-up="${i}">▲</button><button data-dn="${i}">▼</button><button data-dc="${i}">×</button></div>${st.pick===i?`<div class="ic" style="margin:6px 0 10px">${ICONS.map(x=>`<button data-seti="${x}">${x}</button>`).join('')}</div>`:''}`).join('')}<button class="chip plus" id="nc">+ New category</button>`}
 function viewAdd(){if(st.nc)return viewNew();if(st.ec)return viewCats();const subs=subsOf(st.cat);
@@ -168,7 +183,7 @@ ${st.adding?`<input id="ns" placeholder="New sub-category" maxlength="24"><butto
 ${st.editId?'':`<h3>Repeat</h3><select id="rp">${[['none','Never'],['weekly','Every week'],['fortnightly','Every 2 weeks'],['monthly','Every month'],['yearly','Every year']].map(o=>`<option value="${o[0]}" ${st.rp==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`}<button class="save" id="save">${st.editId?'Update expense':'Save expense'}</button>`}
 function viewHist(){const T=x=>x.ts||+x.id||0,t=[...S.tx].sort((a,b)=>b.d.localeCompare(a.d)||T(b)-T(a));
 const th=document.documentElement.dataset.theme||'pink',nm=USER?(st.en?`<div class="vbox"><input id="nn2" value="${esc(uname())}" maxlength="20"><button class="chip on" id="nsave">Save</button><button class="link" id="ncancel">Cancel</button></div>`:`<div class="day">Signed in as ${esc(uname())} <button class="link" id="en">Edit name</button> · <button class="link" id="so">Sign out</button></div>`):'';
-const who=nm+`<div class="seg" style="margin:8px 0">${[['pink','Light pink'],['grey','Light grey'],['auto','Auto']].map(o=>`<button data-th="${o[0]}" class="${th==o[0]?'on':''}">${o[1]}</button>`).join('')}</div>`;if(!t.length)return who+empty('No expenses yet. Add your first one!');
+const who=nm+`<div class="day"><button class="link" id="impb">Import CSV</button> (same format as Export) <input type="file" id="imp" accept=".csv,text/csv" hidden></div><div class="seg" style="margin:8px 0">${[['pink','Light pink'],['grey','Light grey'],['auto','Auto']].map(o=>`<button data-th="${o[0]}" class="${th==o[0]?'on':''}">${o[1]}</button>`).join('')}</div>`;if(!t.length)return who+empty('No expenses yet. Add your first one!');
 let h=`${who}<h3>${t.length} expenses <button class="link" id="csv">Export CSV</button></h3><small style="color:var(--mut)">Sorted by expense date. Tap an expense to edit it.</small><div style="height:10px"></div>`;
 let d='';t.forEach(x=>{if(x.d!=d){d=x.d;h+=`<div class="day">${new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</div>`}h+=`<div class="tx" data-ed="${x.id}"><i>${icon(x.c)}</i><div>${esc(x.c)}${x.s?' · '+esc(x.s):''}<small>${x.by?esc(x.by):''}${x.by&&x.n?' · ':''}${esc(x.n||'')}</small></div><em>${money(x.a)}</em><button data-rm="${x.id}">×</button></div>`});return h}
 function pie(list,tot){if(!list.length)return'';const R=60,tx=(m,p)=>`<text x="${.64*R*Math.cos(m)}" y="${.64*R*Math.sin(m)}" style="pointer-events:none" text-anchor="middle" dominant-baseline="central" font-size="8" font-weight="700" fill="#4A2B3A">${p}%</text>`;let a=-Math.PI/2;
@@ -195,7 +210,7 @@ $m.innerHTML=lock?viewAuth():{add:viewAdd,hist:viewHist,stats:viewStats,rec:view
 const k=today().slice(0,7);$('#hs').textContent=lock?'Shared ledger':'This month '+money(S.tx.filter(x=>x.d.startsWith(k)).reduce((s,x)=>s+x.a,0))+(CL&&!navigator.onLine?' · Offline':'')+(CL&&Q().length?' · '+Q().length+' to sync':'');
 if(st.adding){const i=$('#ns');i&&i.focus()}vprev()}
 $m.addEventListener('keydown',async e=>{if(e.target.id=='vt'&&e.key=='Enter'){await voice();render()}});
-$m.addEventListener('change',async e=>{const i=e.target.dataset.rn;if(i===undefined)return;const c=S.cats[+i],nv=e.target.value.trim();if(!nv||nv==c.name)return render();if(ci(nv)>=0){toast('That name already exists');return render()}await renameCat(c.name,nv);render()});
+$m.addEventListener('change',async e=>{if(e.target.id=='imp'){const f=e.target.files[0];e.target.value='';if(f){await importCsv(f);render()}return}const i=e.target.dataset.rn;if(i===undefined)return;const c=S.cats[+i],nv=e.target.value.trim();if(!nv||nv==c.name)return render();if(ci(nv)>=0){toast('That name already exists');return render()}await renameCat(c.name,nv);render()});
 $m.addEventListener('input',e=>{const i=e.target.id;if(i=='amt')st.amt=e.target.value;if(i=='note')st.note=e.target.value;if(i=='dt')st.dt=e.target.value;if(i=='cn')st.nn=e.target.value;if(i=='rp')st.rp=e.target.value;if(i=='vt'){st.vt=e.target.value;vprev()}});
 document.addEventListener('click',async e=>{const t=e.target,b=t.closest('button,[data-ed],[data-dr]');if(!b)return;const D=b.dataset,id=b.id;
 if(t.dataset.del!==undefined){subsOf(st.cat).splice(+t.dataset.del,1);st.sub='';await cfg()}
@@ -228,6 +243,7 @@ else if(D.rr){if(!confirm('Delete this recurring rule?'))return;S.rec=S.rec.filt
 else if(D.mode)st.mode=D.mode;
 else if(D.nav){const d=+D.nav;if(st.mode=='year')st.y+=d;else{st.mo+=d;if(st.mo<0){st.mo=11;st.y--}if(st.mo>11){st.mo=0;st.y++}}}
 else if(id=='signin'||id=='signup'){return auth(id=='signup')}
+else if(id=='impb'){$('#imp').click();return}
 else if(D.th){try{localStorage.setItem('starledger.theme',D.th)}catch(e){}document.documentElement.dataset.theme=D.th}
 else if(id=='en')st.en=true;else if(id=='ncancel')st.en=false;
 else if(id=='nsave'){const v=$('#nn2').value.trim();if(!v)return toast('Enter a name');await setName(v);st.en=false}
